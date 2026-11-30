@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>Road Rash 3D — Moto Combat Racing</title>
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Live Race HUD -->
+    <div id="hud" class="hidden hud-chase">
+      <div class="hud-top-bar">
+        <div class="hud-chip" id="hud-progress-chip"><strong id="hud-zone">COUNTRY HIGHWAY</strong> · <span id="hud-dist">0.0 / 4.2 km</span></div>
+        <div class="hud-actions">
+          <button id="btn-gyro" class="cam-btn" aria-label="Toggle Gyroscope">📱 GYRO: OFF</button>
+          <button id="btn-cam" class="cam-btn" aria-label="Toggle Camera">📷 COCKPIT</button>
+          <button id="btn-mute" class="icon-btn" aria-label="Toggle Sound">🔊</button>
+          <button id="btn-pause" class="icon-btn" aria-label="Pause">⏸</button>
+        </div>
+      </div>
+
+      <div id="combat-toast" class="combat-toast hidden">SMACK!</div>
+
+      <!-- Optional compact touch controls (shown on touch devices) -->
+      <div class="touch-controls">
+        <div class="touch-col">
+          <div class="touch-row">
+            <button id="t-left" class="t-btn">◀</button>
+            <button id="t-right" class="t-btn">▶</button>
+          </div>
+          <div class="touch-row">
+            <button id="t-punch-l" class="t-btn sm">Q PUNCH</button>
+            <button id="t-kick-l" class="t-btn sm">Z KICK</button>
+          </div>
+        </div>
+        <div class="touch-col">
+          <div class="touch-row">
+            <button id="t-brake" class="t-btn">BRK</button>
+            <button id="t-accel" class="t-btn hot">GAS</button>
+          </div>
+          <div class="touch-row">
+            <button id="t-weapon" class="t-btn sm warn">SPACE CLUB</button>
+            <button id="t-punch-r" class="t-btn sm">E PUNCH</button>
+            <button id="t-kick-r" class="t-btn sm">C KICK</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1990s Road Rash Retro Cockpit Dashboard (bottom ~20%) -->
+      <div class="cockpit-dash">
+        <div class="dash-arch">
+          <!-- Top center segmented track/hazard bar -->
+          <div class="top-mini-bar">
+            <div id="progress-segments" class="seg-strip mini"></div>
+          </div>
+
+          <div class="dash-grid">
+            <!-- Bottom-left: Player Health & Name -->
+            <div class="health-panel left">
+              <div id="player-hp-segs" class="seg-strip"></div>
+              <div class="rider-label" id="player-name">Mr. Moby</div>
+            </div>
+
+            <!-- Left Analog Dial: Speedometer (0-320 km/h) -->
+            <div class="dial-box">
+              <svg viewBox="0 0 140 140" class="dial-svg" id="speed-dial">
+                <circle cx="70" cy="70" r="65" fill="#18181b" stroke="#64748b" stroke-width="4" />
+                <circle cx="70" cy="70" r="58" fill="#efe9d5" stroke="#334155" stroke-width="2" />
+                <g id="speed-ticks"></g>
+                <text x="70" y="108" text-anchor="middle" font-size="11" font-weight="900" fill="#1e293b">km/h</text>
+                <g id="speed-needle" transform="rotate(-135 70 70)">
+                  <polygon points="67,76 73,76 71,18 69,18" fill="#dc2626" />
+                  <circle cx="70" cy="70" r="7" fill="#1e293b" />
+                </g>
+              </svg>
+            </div>
+
+            <!-- Center Rank & Elapsed Timer -->
+            <div class="center-readout">
+              <div class="rank-label">POS</div>
+              <div id="hud-rank" class="rank-val">9</div>
+              <div id="hud-timer" class="timer-val">00.0</div>
+            </div>
+
+            <!-- Right Analog Dial: RPM (x1000) -->
+            <div class="dial-box">
+              <svg viewBox="0 0 140 140" class="dial-svg" id="rpm-dial">
+                <circle cx="70" cy="70" r="65" fill="#18181b" stroke="#64748b" stroke-width="4" />
+                <circle cx="70" cy="70" r="58" fill="#efe9d5" stroke="#334155" stroke-width="2" />
+                <g id="rpm-ticks"></g>
+                <text x="70" y="105" text-anchor="middle" font-size="9" font-weight="900" fill="#1e293b">RPM x 1000</text>
+                <g id="rpm-needle" transform="rotate(-135 70 70)">
+                  <polygon points="67,76 73,76 71,18 69,18" fill="#dc2626" />
+                  <circle cx="70" cy="70" r="7" fill="#1e293b" />
+                </g>
+              </svg>
+            </div>
+
+            <!-- Bottom-right: Nearest Rival Health & Name -->
+            <div class="health-panel right">
+              <div id="rival-hp-segs" class="seg-strip"></div>
+              <div class="rider-label" id="rival-name">Axle</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Retro 1990s Start Screen -->
+    <div id="menu-overlay" class="overlay">
+      <div class="retro-panel">
+        <div class="retro-badge">1995 CLASSIC COMBAT RACING</div>
+        <h1>ROAD RASH 3D</h1>
+        <p class="subtitle">Open-country highway brawl · Dodge oncoming traffic · Knock rivals off their bikes</p>
+
+        <div class="section-label">CHOOSE SUPERBIKE</div>
+        <div class="bike-grid" id="bike-grid"></div>
+
+        <div class="section-label">CAMERA VIEW</div>
+        <div class="mode-row">
+          <button class="mode-btn active" data-cam="chase">3rd-Person Biker</button>
+          <button class="mode-btn" data-cam="cockpit">1st-Person Cockpit</button>
+        </div>
+
+        <div class="section-label">MOBILE STEERING</div>
+        <div class="mode-row">
+          <button class="steer-mode-btn active" data-gyro="off">Touch Buttons</button>
+          <button class="steer-mode-btn" data-gyro="on">Gyro Tilt + Touch</button>
+        </div>
+
+        <div class="controls-card">
+          <div><span>W / ↑</span> Accelerate</div>
+          <div><span>S / ↓</span> Brake</div>
+          <div><span>A / D · ← / →</span> Steer &amp; Lean</div>
+          <div><span>Q / E</span> Punch Left / Right</div>
+          <div><span>Z / C</span> Kick Left / Right</div>
+          <div><span>SPACE</span> Swing Chain / Club</div>
+          <div><span>V</span> Switch Camera View</div>
+          <div><span>P / ESC</span> Pause Race</div>
+        </div>
+
+        <div class="best-row">
+          <span>Best Rank: <strong id="menu-best-rank">--</strong></span>
+          <span>Best Time: <strong id="menu-best-time">--</strong></span>
+        </div>
+
+        <button id="btn-start" class="primary-btn">START RACE</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="retro-panel small">
+        <h2>PAUSED</h2>
+        <button id="btn-resume" class="primary-btn">RESUME</button>
+        <button id="btn-quit" class="secondary-btn">MAIN MENU</button>
+      </div>
+    </div>
+
+    <!-- Results Screen: Finish / Busted / Wrecked -->
+    <div id="results-overlay" class="overlay hidden">
+      <div class="retro-panel">
+        <div id="res-badge" class="retro-badge">FINISH!</div>
+        <h2 id="res-title">RACE COMPLETE</h2>
+        <div class="summary-grid">
+          <div><span>Position</span><strong id="res-rank">1 / 9</strong></div>
+          <div><span>Time</span><strong id="res-time">00.0s</strong></div>
+          <div><span>Knockdowns</span><strong id="res-kos">0</strong></div>
+          <div><span>Best Rank</span><strong id="res-best">1</strong></div>
+        </div>
+        <button id="btn-retry" class="primary-btn">RACE AGAIN</button>
+        <button id="btn-menu" class="secondary-btn">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

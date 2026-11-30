@@ -1,0 +1,11 @@
+{
+  "appId": "com.motorush.bikeracing",
+  "appName": "Moto Rush 3D",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "always"
+  }
+}
